@@ -1,31 +1,29 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { LabelText } from "./AppText";
 
-export default function ProgressBar({ label, value, max, color = "#3b5998" }) {
+export default function ProgressBar({ label, value, max }) {
+  const currentValue = Number.isFinite(value) ? Math.max(value, 0) : 0;
+  const maximum = Number.isFinite(max) ? Math.max(max, 0) : 0;
   const progress =
-    Number.isFinite(value) && Number.isFinite(max) && max > 0
-      ? Math.min(Math.max(value / max, 0), 1)
+    maximum > 0
+      ? Math.min(currentValue / maximum, 1)
       : 0;
-
-  // EXAMPLE:
-  // value = 5
-  // max = 10
-
-  // min(max((5/10), 0), 1
-  // min(0.5, 1)
-  // progress = 0.5
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.trackContainer}>
-        <View style={styles.track}>
-          <View
-            style={[
-              styles.fill,
-              { width: `${progress * 100}%`, backgroundColor: color },
-            ]}
+      <LabelText style={styles.label}>
+        {label} {Math.floor(currentValue)}/{Math.floor(maximum)}
+      </LabelText>
+      <View style={styles.track}>
+        {progress > 0 && (
+          <LinearGradient
+            colors={["#FFA4D9", "#FF0093"]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={[styles.fill, { width: `${progress * 100}%` }]}
           />
-        </View>
+        )}
       </View>
     </View>
   );
@@ -36,27 +34,27 @@ const styles = StyleSheet.create({
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 0,
+    gap: 8,
   },
   label: {
     fontWeight: "bold",
-    minWidth: 25,
-  },
-  trackContainer: {
-    flex: 1,
-    borderRadius: 16,
-    justifyContent: "center",
-    paddingHorizontal: 8,
+    color: "#064752",
+    fontSize: 16,
+    minWidth: 84,
   },
   track: {
-    height: 8,
-    width: "100%",
-    borderRadius: 16,
-    backgroundColor: "#e0e0df",
+    flex: 1,
+    height: 12,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#C6D1D2",
+    backgroundColor: "#F5F6F6",
     overflow: "hidden",
   },
   fill: {
     height: "100%",
-    borderRadius: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#FF00B8",
   },
 });

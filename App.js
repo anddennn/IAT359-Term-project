@@ -1,5 +1,4 @@
-import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, View } from "react-native";
+import { useFonts } from "expo-font";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { onAuthStateChanged } from "firebase/auth";
@@ -15,6 +14,11 @@ import QAScreen from "./src/screens/QAScreen";
 import LandingScreen from "./src/screens/LandingScreen";
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    Afacad: require("./assets/Fonts/Afacad-VariableFont_wght.ttf"),
+    "Afacad-Italic": require("./assets/Fonts/Afacad-Italic-VariableFont_wght.ttf"),
+  });
+
   //////////////////////// FUNCTIONS ////////////////////////
   const Stack = createNativeStackNavigator();
   const ProtectedStack = createNativeStackNavigator();
@@ -59,6 +63,14 @@ export default function App() {
       setUser(user);
     });
   }, []);
+
+  if (fontError) {
+    throw fontError;
+  }
+
+  if (!fontsLoaded) {
+    return null;
+  }
 
   //////////////////////// SCREENS ////////////////////////
   return (

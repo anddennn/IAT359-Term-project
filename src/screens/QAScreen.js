@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { View, StyleSheet, ActivityIndicator, Alert } from "react-native";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import BackButton from "../components/BackButton";
 import InputText from "../components/InputText";
 import PrimaryButton from "../components/PrimaryButton";
+import AppText, { HeadingText } from "../components/AppText";
 
 // A temporary list of questions.
 const QUESTIONS = [
@@ -112,9 +113,9 @@ export default function QAScreen({ route, navigation }) {
   return (
     <View style={styles.container}>
       <BackButton title="Back to pet" onPress={returnToPet} />
-      <Text style={styles.title}>Q&A</Text>
+      <HeadingText style={styles.title}>Q&A</HeadingText>
 
-      <Text style={styles.questionText}>{qaSession.question}</Text>
+      <AppText style={styles.questionText}>{qaSession.question}</AppText>
 
       {!hasAnswered ? (
         <View style={styles.contentBlock}>
@@ -134,20 +135,20 @@ export default function QAScreen({ route, navigation }) {
       ) : (
         <View style={styles.contentBlock}>
           <View style={styles.answerRow}>
-            <Text style={styles.avatarIcon}>👤</Text>
-            <Text style={styles.answerText}>{myAnswer}</Text>
+            <AppText style={styles.avatarIcon}>👤</AppText>
+            <AppText style={styles.answerText}>{myAnswer}</AppText>
           </View>
 
           <View style={styles.answerRow}>
-            <Text style={styles.avatarIcon}>👤</Text>
-            <Text
+            <AppText style={styles.avatarIcon}>👤</AppText>
+            <AppText
               style={[
                 styles.answerText,
                 !partnerHasAnswered && styles.pendingText,
               ]}
             >
               {partnerHasAnswered ? partnerAnswer : "Pending..."}
-            </Text>
+            </AppText>
           </View>
 
           <PrimaryButton
@@ -220,6 +221,7 @@ const styles = StyleSheet.create({
   pendingText: {
     color: "#aaa",
     fontStyle: "italic",
+    fontFamily: "Afacad-Italic",
     fontWeight: "400",
   },
   completeButton: {

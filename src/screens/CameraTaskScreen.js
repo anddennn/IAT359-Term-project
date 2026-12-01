@@ -1,9 +1,10 @@
 import { useState, useRef } from "react";
-import { Alert, StyleSheet, Text, View, Image } from "react-native";
+import { Alert, StyleSheet, View, Image } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Asset, requestPermissionsAsync } from "expo-media-library";
 import BackButton from "../components/BackButton";
 import PrimaryButton from "../components/PrimaryButton";
+import AppText, { HeadingText } from "../components/AppText";
 
 export default function CameraTaskScreen({ navigation, route }) {
   const { onComplete } = route.params;
@@ -81,7 +82,7 @@ export default function CameraTaskScreen({ navigation, route }) {
     return (
       <View style={styles.container}>
         <BackButton title="Back to pet" onPress={returnToPet} />
-        <Text>Checking camera permission...</Text>
+        <AppText>Checking camera permission...</AppText>
       </View>
     );
   }
@@ -90,7 +91,7 @@ export default function CameraTaskScreen({ navigation, route }) {
     return (
       <View style={styles.container}>
         <BackButton title="Back to pet" onPress={returnToPet} />
-        <Text>No camera access</Text>
+        <AppText>No camera access</AppText>
         <PrimaryButton
           title="Allow camera access"
           onPress={requestPermission}
@@ -102,7 +103,7 @@ export default function CameraTaskScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <BackButton title="Back to pet" onPress={returnToPet} />
-      <Text style={styles.header}>Camera</Text>
+      <HeadingText style={styles.header}>Camera</HeadingText>
       {!image ? (
         <CameraView
           style={styles.camera}

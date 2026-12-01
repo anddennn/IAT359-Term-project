@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, TextInput } from "react-native";
+import { StyleSheet, View, TextInput } from "react-native";
+import { LabelText } from "./AppText";
 
 export default function InputText({
   label,
@@ -11,7 +12,7 @@ export default function InputText({
 }) {
   return (
     <View style={styles.inputContainer}>
-      {label ? <Text style={styles.inputLabel}>{label}:</Text> : null}
+      {label ? <LabelText style={styles.inputLabel}>{label}:</LabelText> : null}
       <TextInput
         style={style ? [styles.input, style] : styles.input}
         placeholder={placeholder}
@@ -28,21 +29,28 @@ export default function InputText({
 const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: "column",
+    marginBottom: 8,
   },
+
   inputLabel: {
     fontWeight: "bold",
+    color: "#516171",
+    fontSize: 20,
+    marginBottom: 2,
   },
+
   input: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    fontFamily: "Afacad",
+    fontSize: 16,
+    minHeight: 52,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
 
-    borderColor: "#ccc",
-    borderWidth: 1,
-    borderRadius: 4,
-    backgroundColor: "white",
-
-    marginVertical: 8,
+    borderColor: "#C6D1D2",
+    borderWidth: 4,
     borderRadius: 10,
+
+    backgroundColor: "#F5F6F6",
+    marginVertical: 4,
   },
 });

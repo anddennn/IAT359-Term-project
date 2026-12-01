@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Alert, Image, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, StyleSheet, View } from "react-native";
 import { signOut } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
 import PrimaryButton from "../components/PrimaryButton";
+import AppText, { HeadingText, LabelText } from "../components/AppText";
 
 export default function ProfileScreen() {
   const user = auth.currentUser;
@@ -47,7 +48,7 @@ export default function ProfileScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.profileContent}>
-        <Text style={styles.header}>Profile</Text>
+        <HeadingText style={styles.header}>Profile</HeadingText>
 
         <Image
           source={require("../../assets/BG/placeholder.png")}
@@ -58,24 +59,24 @@ export default function ProfileScreen() {
 
         <View style={styles.detailsCard}>
           <View style={styles.detail}>
-            <Text style={styles.label}>User ID</Text>
-            <Text style={styles.value}>{user?.uid ?? "Unavailable"}</Text>
+            <LabelText style={styles.label}>User ID</LabelText>
+            <AppText style={styles.value}>{user?.uid ?? "Unavailable"}</AppText>
           </View>
 
           <View style={styles.detail}>
-            <Text style={styles.label}>Email</Text>
-            <Text style={styles.value}>{user?.email ?? "Unavailable"}</Text>
+            <LabelText style={styles.label}>Email</LabelText>
+            <AppText style={styles.value}>{user?.email ?? "Unavailable"}</AppText>
           </View>
 
           <View style={[styles.detail, styles.lastDetail]}>
-            <Text style={styles.label}>Paired with</Text>
-            <Text style={styles.value}>
+            <LabelText style={styles.label}>Paired with</LabelText>
+            <AppText style={styles.value}>
               {pairingError
                 ? "Couldn't load partner information"
                 : pairingLoading
                   ? "Loading..."
                   : (pairedWith ?? "Not paired")}
-            </Text>
+            </AppText>
           </View>
         </View>
       </View>

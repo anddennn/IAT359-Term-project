@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  FlatList,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   doc,
   onSnapshot,
@@ -9,13 +17,16 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
-import { signOut } from "firebase/auth";
 
-import PrimaryButton from "./PrimaryButton";
 import ProgressBar from "./ProgressBar";
 import ActivityListItem from "./ActivityListItem";
+import AppText, { HeadingText } from "./AppText";
+import RefreshIcon from "../../assets/Icons/Refresh.svg";
 
 const MAX_HEALTH_SECONDS = 60; // Dictates how many seconds it takes for health to go down
+const MAX_EXP = 100;
+const ACTIVITY_EXP_REWARD = 10;
+const ACTIVITY_HP_REWARD = 15;
 const ACTIVITY_NAMES = ["Q&A", "Camera", "Voice Notes", "Play"]; // hard coded list of activities
 
 // Initialize activities list
@@ -215,8 +226,8 @@ export default function SharedPetView({
     // Update shared pet exp and health
     await updatePet((pet) => ({
       ...pet,
-      exp: pet.exp + 10,
-      health: Math.min(pet.health + 15, MAX_HEALTH_SECONDS),
+      exp: Math.min(pet.exp + ACTIVITY_EXP_REWARD, MAX_EXP),
+      health: Math.min(pet.health + ACTIVITY_HP_REWARD, MAX_HEALTH_SECONDS),
     }));
 
     // Update ONLY CURRENT USER activities
@@ -282,56 +293,68 @@ export default function SharedPetView({
               : null;
   ////////////////////////////////////////////////////////
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      console.log("User logged out successfully!");
-    } catch (error) {
-      console.error("Logout error:", error);
-    }
-  };
-
   ////////////////////////// RENDERING VIEW ///////////////////////
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}>userID: {title}</Text>
+      <View style={styles.headerRow}>
+        <HeadingText style={styles.header}>Mao</HeadingText>
+        <AppText numberOfLines={1} ellipsizeMode="tail" style={styles.userId}>
+          userID: {title}
+        </AppText>
+      </View>
       {message ? (
-        <Text>{message}</Text>
+        <AppText>{message}</AppText>
       ) : (
         <>
           <View style={styles.barContainer}>
-            <ProgressBar label="Exp" value={pet?.exp ?? 0} max={100} />
             <ProgressBar
-              label="Hp"
-              value={health}
-              max={MAX_HEALTH_SECONDS}
-              color="#0e8f66"
+              label="Exp"
+              value={Math.min(pet?.exp ?? 0, MAX_EXP)}
+              max={MAX_EXP}
+            />
+            <ProgressBar label="Hp" value={health} max={MAX_HEALTH_SECONDS} />
+          </View>
+
+          {!readOnly && (
+            <View style={styles.refreshRow}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Refresh activities"
+                onPress={handleRefreshActivities}
+                activeOpacity={0.8}
+                style={styles.refreshButton}
+              >
+                <LinearGradient
+                  colors={["#84A6B7", "#2C4852"]}
+                  start={{ x: 0.5, y: 0 }}
+                  end={{ x: 0.5, y: 1 }}
+                  style={styles.refreshGradient}
+                >
+                  <RefreshIcon width={26} height={26} />
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <View style={styles.spriteStage}>
+            <Image
+              source={require("../../assets/Sprites/MaoEgg.png")}
+              style={styles.petSprite}
+              resizeMode="contain"
+              accessible
+              accessibilityLabel="Mao, the shared pet"
             />
           </View>
 
-          <View
-            style={[
-              styles.placeholderHappy,
-              health < MAX_HEALTH_SECONDS * 0.67 && styles.placeholderNeutral,
-              health < MAX_HEALTH_SECONDS * 0.33 && styles.placeholderSad,
-            ]}
-          />
-
-          {/* Only accessible on your own home pet screen */}
-          {!readOnly && (
-            <PrimaryButton
-              title="Refresh activities (debug)"
-              onPress={handleRefreshActivities}
-              color="#000"
-            />
-          )}
-
           <View style={styles.activityContainer}>
-            <Text style={[{ fontWeight: "bold" }]}>Activity List:</Text>
+            <HeadingText style={styles.activityHeading}>
+              Your tasks:
+            </HeadingText>
 
             <FlatList
               style={styles.list}
+              contentContainerStyle={styles.listContent}
               data={incompleteActivities}
               keyExtractor={(activity) => activity.key}
               renderItem={({ item }) => {
@@ -340,9 +363,9 @@ export default function SharedPetView({
                   <ActivityListItem
                     label={item.value}
                     readOnly={readOnly}
-                    itemColor={readOnly ? "#d6e2fd" : "#FFFFFF"}
-                    actionLabel={isNavigable ? "Go to task" : "Complete"}
-                    actionColor={isNavigable ? undefined : "#0e8f66"}
+                    isNavigable={isNavigable}
+                    expReward={ACTIVITY_EXP_REWARD}
+                    hpReward={ACTIVITY_HP_REWARD}
                     onAction={() =>
                       isNavigable
                         ? handleTaskPress(item.key)
@@ -355,11 +378,6 @@ export default function SharedPetView({
               }}
             />
           </View>
-          <PrimaryButton
-            title="Sign out"
-            color="#DC143C"
-            onPress={handleLogout}
-          />
         </>
       )}
     </View>
@@ -371,45 +389,86 @@ export default function SharedPetView({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    gap: 20,
     justifyContent: "flex-start",
-    alignItems: "center",
+    alignItems: "stretch",
+    paddingHorizontal: 16,
+    paddingTop: 64,
+    paddingBottom: 8,
+    gap: 4,
   },
   barContainer: {
+    width: "100%",
     flexDirection: "column",
-    gap: 2,
+    gap: 8,
   },
-  ///PET PLACEHOLDER TO BE REPLACED WITH IMAGES
-  placeholderHappy: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    margin: 20,
-    backgroundColor: "#33ff00",
+  headerRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
   },
-  placeholderNeutral: {
-    backgroundColor: "#d6b600",
+  refreshRow: {
+    width: "100%",
+    alignItems: "flex-end",
+    marginTop: 12,
   },
-  placeholderSad: {
-    backgroundColor: "#790000",
+  refreshButton: {
+    width: 36,
+    height: 36,
+    borderWidth: 3,
+    borderColor: "#3D3D3D",
+    borderRadius: 9,
+    overflow: "hidden",
   },
-  // ----------------------------------------
-
+  refreshGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  header: {
+    color: "#064752",
+    fontSize: 30,
+    fontWeight: "bold",
+    lineHeight: 36,
+  },
+  userId: {
+    flexShrink: 1,
+    maxWidth: "70%",
+    color: "#064752",
+    fontSize: 9,
+    lineHeight: 12,
+    textAlign: "right",
+  },
+  spriteStage: {
+    width: "100%",
+    height: 270,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingBottom: 12,
+  },
+  petSprite: {
+    width: 160,
+    height: 160,
+  },
   activityContainer: {
     flex: 1,
     width: "100%",
     flexDirection: "column",
     gap: 4,
-    alignContent: "flex-start",
+    marginTop: 8,
+    minHeight: 0,
   },
-
   list: {
     flex: 1,
-    //maxHeight: "80%",
     width: "100%",
   },
-  header: {
+  listContent: {
+    paddingHorizontal: 2,
+    paddingBottom: 12,
+  },
+  activityHeading: {
     fontSize: 16,
-    textAlign: "center",
+    color: "#064752",
   },
 });
