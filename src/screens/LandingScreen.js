@@ -11,7 +11,7 @@ export default function LandingScreen() {
   return (
     <View style={styles.container}>
       <Image
-        source={require("../../assets/placeholder.png")}
+        source={require("../../assets/BG/Landing.png")}
         style={styles.image}
         resizeMode="repeat"
       />

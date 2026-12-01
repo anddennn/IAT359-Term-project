@@ -50,7 +50,7 @@ export default function ProfileScreen() {
         <Text style={styles.header}>Profile</Text>
 
         <Image
-          source={require("../../assets/placeholder.png")}
+          source={require("../../assets/BG/placeholder.png")}
           style={styles.profileImage}
           resizeMode="cover"
           accessibilityLabel="Profile picture"
