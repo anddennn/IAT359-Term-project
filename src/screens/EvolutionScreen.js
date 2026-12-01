@@ -60,6 +60,9 @@ export default function EvolutionScreen({ route }) {
         }
 
         const currentStage = getPetStage(pet);
+        // The partner may have already committed this exact stage transition.
+        if (currentStage === nextStage) return;
+
         if (
           currentStage !== stage ||
           (pet.exp ?? 0) < getMaxExpForStage(currentStage) ||

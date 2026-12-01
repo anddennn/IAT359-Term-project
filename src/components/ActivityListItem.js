@@ -2,6 +2,7 @@ import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import AppText from "./AppText";
 import BackArrowIcon from "../../assets/Icons/BackWhite.svg";
+import HeartIcon from "../../assets/Icons/Heart.svg";
 
 export default function ActivityListItem({
   label,
@@ -45,10 +46,12 @@ export default function ActivityListItem({
               end={{ x: 0.5, y: 1 }}
               style={styles.actionButtonGradient}
             >
-              {isNavigable && (
+              {isNavigable ? (
                 <View style={styles.arrowWrapper}>
                   <BackArrowIcon width={30} height={30} />
                 </View>
+              ) : (
+                <HeartIcon width={30} height={30} />
               )}
             </LinearGradient>
           </TouchableOpacity>
