@@ -1,5 +1,5 @@
 import { StyleSheet, View, TextInput } from "react-native";
-import { LabelText } from "./AppText";
+import { LabelText, scaleTextStyle, useFontScaleSettings } from "./AppText";
 
 export default function InputText({
   label,
@@ -10,11 +10,13 @@ export default function InputText({
   multiline = false,
   style,
 }) {
+  const { fontScale } = useFontScaleSettings();
+
   return (
     <View style={styles.inputContainer}>
       {label ? <LabelText style={styles.inputLabel}>{label}:</LabelText> : null}
       <TextInput
-        style={style ? [styles.input, style] : styles.input}
+        style={scaleTextStyle([styles.input, style], fontScale)}
         placeholder={placeholder}
         secureTextEntry={secure}
         value={value}

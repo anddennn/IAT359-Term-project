@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { auth } from "./src/firebaseConfig";
+import { FontScaleProvider } from "./src/components/AppText";
 
 import SignInScreen from "./src/screens/SignInScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
@@ -79,27 +80,29 @@ export default function App() {
 
   //////////////////////// SCREENS ////////////////////////
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName="Landing"
-        screenOptions={{ headerShown: false }}
-      >
-        {user ? (
-          // if user is logged in, show the protected screens
-          <Stack.Screen
-            name="Protected"
-            component={ProtectedLayout}
-            screenOptions={{ headerShown: false }}
-          />
-        ) : (
-          // if user is not logged in, show the auth screens
-          <>
-            <Stack.Screen name="Landing" component={LandingScreen} />
-            <Stack.Screen name="SignUp" component={SignUpScreen} />
-            <Stack.Screen name="SignIn" component={SignInScreen} />
-          </>
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <FontScaleProvider>
+      <NavigationContainer>
+        <Stack.Navigator
+          initialRouteName="Landing"
+          screenOptions={{ headerShown: false }}
+        >
+          {user ? (
+            // if user is logged in, show the protected screens
+            <Stack.Screen
+              name="Protected"
+              component={ProtectedLayout}
+              screenOptions={{ headerShown: false }}
+            />
+          ) : (
+            // if user is not logged in, show the auth screens
+            <>
+              <Stack.Screen name="Landing" component={LandingScreen} />
+              <Stack.Screen name="SignUp" component={SignUpScreen} />
+              <Stack.Screen name="SignIn" component={SignInScreen} />
+            </>
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
+    </FontScaleProvider>
   );
 }

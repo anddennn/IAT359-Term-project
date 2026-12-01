@@ -8,6 +8,7 @@ import HomeIcon from "../../assets/Icons/Home.svg";
 import PartnerIcon from "../../assets/Icons/Partner.svg";
 import MapIcon from "../../assets/Icons/Map.svg";
 import ProfileIcon from "../../assets/Icons/Profile.svg";
+import { useFontScaleSettings } from "../components/AppText";
 
 const Tab = createBottomTabNavigator();
 
@@ -26,13 +27,18 @@ function CurrentUserPetScreen() {
 }
 
 export default function HomePetScreen() {
+  const { fontScale } = useFontScaleSettings();
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: "#FF0093",
         tabBarInactiveTintColor: "#516171",
-        tabBarLabelStyle: { fontFamily: "Afacad", fontSize: 12 },
+        tabBarLabelStyle: {
+          fontFamily: "Afacad",
+          fontSize: 12 * fontScale,
+        },
       }}
     >
       <Tab.Screen

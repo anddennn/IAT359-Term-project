@@ -15,7 +15,12 @@ import { doc, setDoc, getDoc, deleteDoc, onSnapshot } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import PrimaryButton from "../components/PrimaryButton";
 import SecondaryButton from "../components/SecondaryButton";
-import AppText, { DisplayText, HeadingText } from "../components/AppText";
+import AppText, {
+  DisplayText,
+  HeadingText,
+  scaleTextStyle,
+  useFontScaleSettings,
+} from "../components/AppText";
 import BackIcon from "../../assets/Icons/Back.svg";
 import GenCodeIcon from "../../assets/Icons/GenCode.svg";
 import InputIcon from "../../assets/Icons/Input.svg";
@@ -31,6 +36,7 @@ export default function PairingScreen({ navigation }) {
   const [viewMode, setViewMode] = useState("default");
   const [generatedCode, setGeneratedCode] = useState("");
   const [inputCode, setInputCode] = useState("");
+  const { fontScale } = useFontScaleSettings();
   const currentUserId = auth.currentUser?.uid;
 
   // Listen for pairing status updates
@@ -306,7 +312,7 @@ export default function PairingScreen({ navigation }) {
             <HeadingText style={styles.title}>Enter Partner's Code</HeadingText>
 
             <TextInput
-              style={styles.input}
+              style={scaleTextStyle(styles.input, fontScale)}
               placeholder="e.g. A8F9B2"
               value={inputCode}
               onChangeText={setInputCode}

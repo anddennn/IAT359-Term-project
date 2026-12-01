@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Alert,
   Image,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -13,8 +14,12 @@ import { auth, db } from "../firebaseConfig";
 import PrimaryButton from "../components/PrimaryButton";
 import AppText, {
   ButtonText,
+  DEFAULT_FONT_SCALE,
   HeadingText,
   LabelText,
+  MAX_FONT_SCALE,
+  MIN_FONT_SCALE,
+  useFontScaleSettings,
 } from "../components/AppText";
 import { PET_STAGES } from "../utils/petEvolution";
 
@@ -24,6 +29,12 @@ export default function ProfileScreen() {
   const [pairingLoading, setPairingLoading] = useState(true);
   const [pairingError, setPairingError] = useState(false);
   const [resettingPet, setResettingPet] = useState(false);
+  const {
+    fontScale,
+    setFontScale,
+    isFontScaleLoaded,
+    fontScaleStorageError,
+  } = useFontScaleSettings();
 
   useEffect(() => {
     if (!user?.uid) {
@@ -124,6 +135,26 @@ export default function ProfileScreen() {
     );
   };
 
+  const saveFontScale = async (nextScale) => {
+    if (!isFontScaleLoaded) return;
+
+    try {
+      await setFontScale(nextScale);
+    } catch {
+      Alert.alert(
+        "Font size not saved",
+        "The new size is active for this session, but could not be saved on this device.",
+      );
+    }
+  };
+
+  const adjustFontScale = (change) => {
+    const nextScale = Math.round((fontScale + change) * 10) / 10;
+    if (nextScale >= MIN_FONT_SCALE && nextScale <= MAX_FONT_SCALE) {
+      saveFontScale(nextScale);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Image
@@ -131,7 +162,10 @@ export default function ProfileScreen() {
         style={styles.BGimage}
         resizeMode="cover"
       />
-      <View style={styles.profileContent}>
+      <ScrollView
+        style={styles.profileScroll}
+        contentContainerStyle={styles.profileContent}
+      >
         <HeadingText style={styles.header}>Profile</HeadingText>
 
         <Image
@@ -165,6 +199,78 @@ export default function ProfileScreen() {
             </AppText>
           </View>
         </View>
+        <View style={styles.fontSizeCard}>
+          <View style={styles.fontSizeHeadingRow}>
+            <View style={styles.fontSizeDescriptionContainer}>
+              <HeadingText style={styles.fontSizeTitle}>Text size</HeadingText>
+              <AppText style={styles.fontSizeDescription}>
+                Changes text throughout this app on this device.
+              </AppText>
+            </View>
+            <AppText style={styles.fontSizePercentage}>
+              {isFontScaleLoaded ? `${Math.round(fontScale * 100)}%` : "..."}
+            </AppText>
+          </View>
+
+          <View style={styles.fontSizeControls}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Decrease app text size"
+              onPress={() => adjustFontScale(-0.1)}
+              disabled={!isFontScaleLoaded || fontScale <= MIN_FONT_SCALE}
+              style={[
+                styles.fontSizeButton,
+                (!isFontScaleLoaded || fontScale <= MIN_FONT_SCALE) &&
+                  styles.fontSizeButtonDisabled,
+              ]}
+            >
+              <ButtonText style={styles.fontSizeButtonText}>A-</ButtonText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Reset app text size to default"
+              onPress={() => saveFontScale(DEFAULT_FONT_SCALE)}
+              disabled={
+                !isFontScaleLoaded ||
+                (fontScale === DEFAULT_FONT_SCALE && !fontScaleStorageError)
+              }
+              style={[
+                styles.fontSizeButton,
+                styles.fontSizeResetButton,
+                (!isFontScaleLoaded ||
+                  (fontScale === DEFAULT_FONT_SCALE &&
+                    !fontScaleStorageError)) &&
+                  styles.fontSizeButtonDisabled,
+              ]}
+            >
+              <ButtonText style={styles.fontSizeButtonText}>Default</ButtonText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Increase app text size"
+              onPress={() => adjustFontScale(0.1)}
+              disabled={!isFontScaleLoaded || fontScale >= MAX_FONT_SCALE}
+              style={[
+                styles.fontSizeButton,
+                (!isFontScaleLoaded || fontScale >= MAX_FONT_SCALE) &&
+                  styles.fontSizeButtonDisabled,
+              ]}
+            >
+              <ButtonText style={styles.fontSizeButtonText}>A+</ButtonText>
+            </TouchableOpacity>
+          </View>
+
+          <AppText style={styles.fontSizePreview}>
+            Preview: Mao is happy!
+          </AppText>
+          {fontScaleStorageError && (
+            <AppText style={styles.fontSizeError}>
+              Unable to access the saved font size. Changes may not persist
+              after closing the app.
+            </AppText>
+          )}
+        </View>
+
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Reset shared pet to Egg and clear EXP"
@@ -193,7 +299,7 @@ export default function ProfileScreen() {
           onPress={handleLogout}
           width="100%"
         />
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -208,6 +314,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 64,
     alignItems: "center",
+  },
+  profileScroll: {
+    flex: 1,
   },
   header: {
     fontSize: 26,
@@ -231,6 +340,67 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 18,
     paddingVertical: 4,
+  },
+  fontSizeCard: {
+    width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#C6D1D2",
+    borderWidth: 3,
+    borderRadius: 10,
+    padding: 16,
+    marginVertical: 8,
+    gap: 12,
+  },
+  fontSizeHeadingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  fontSizeDescriptionContainer: {
+    flex: 1,
+  },
+  fontSizeTitle: {
+    fontSize: 18,
+    color: "#1E3A5F",
+  },
+  fontSizeDescription: {
+    color: "#68788C",
+  },
+  fontSizePercentage: {
+    color: "#064752",
+    fontWeight: "bold",
+  },
+  fontSizeControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  fontSizeButton: {
+    minHeight: 44,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#D5F2EF",
+    borderColor: "#84A6B7",
+    borderWidth: 2,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+  },
+  fontSizeResetButton: {
+    backgroundColor: "#FFFFFF",
+  },
+  fontSizeButtonDisabled: {
+    opacity: 0.45,
+  },
+  fontSizeButtonText: {
+    color: "#064752",
+  },
+  fontSizePreview: {
+    color: "#1E293B",
+  },
+  fontSizeError: {
+    color: "#A12626",
   },
   debugButton: {
     width: "100%",
