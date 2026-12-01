@@ -9,6 +9,7 @@ import SignInScreen from "./src/screens/SignInScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
 import PairingScreen from "./src/screens/PairingScreen";
 import HomePetScreen from "./src/screens/HomePetScreen";
+import EvolutionScreen from "./src/screens/EvolutionScreen";
 import CameraTaskScreen from "./src/screens/CameraTaskScreen";
 import QAScreen from "./src/screens/QAScreen";
 import LandingScreen from "./src/screens/LandingScreen";
@@ -36,6 +37,10 @@ export default function App() {
       <ProtectedStack.Navigator screenOptions={{ headerShown: false }}>
         <ProtectedStack.Screen name="PairingScreen" component={PairingScreen} />
         <ProtectedStack.Screen name="HomePetScreen" component={HomePetScreen} />
+        <ProtectedStack.Screen
+          name="EvolutionScreen"
+          component={EvolutionScreen}
+        />
         <ProtectedStack.Screen
           name="CameraTaskScreen"
           component={CameraTaskScreen}

@@ -1,16 +1,29 @@
 import { useEffect, useState } from "react";
-import { Alert, Image, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { signOut } from "firebase/auth";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, runTransaction } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
 import PrimaryButton from "../components/PrimaryButton";
-import AppText, { HeadingText, LabelText } from "../components/AppText";
+import AppText, {
+  ButtonText,
+  HeadingText,
+  LabelText,
+} from "../components/AppText";
+import { PET_STAGES } from "../utils/petEvolution";
 
 export default function ProfileScreen() {
   const user = auth.currentUser;
   const [pairedWith, setPairedWith] = useState(null);
   const [pairingLoading, setPairingLoading] = useState(true);
   const [pairingError, setPairingError] = useState(false);
+  const [resettingPet, setResettingPet] = useState(false);
 
   useEffect(() => {
     if (!user?.uid) {
@@ -45,8 +58,79 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleResetPet = async () => {
+    if (!user?.uid) {
+      Alert.alert("Unable to reset pet", "You need to be signed in.");
+      return;
+    }
+
+    setResettingPet(true);
+    try {
+      await runTransaction(db, async (transaction) => {
+        const userRef = doc(db, "users", user.uid);
+        const userSnapshot = await transaction.get(userRef);
+        if (!userSnapshot.exists()) {
+          throw new Error("Your account information is not available.");
+        }
+
+        const pairingId = userSnapshot.data().pairingId;
+        if (typeof pairingId !== "string" || !pairingId) {
+          throw new Error("You need to be paired to reset the shared pet.");
+        }
+
+        const pairingRef = doc(db, "pairings", pairingId);
+        const pairingSnapshot = await transaction.get(pairingRef);
+        const pet = pairingSnapshot.data()?.pet;
+
+        if (!pairingSnapshot.exists() || !pet) {
+          throw new Error("The shared pet is not available.");
+        }
+
+        transaction.update(pairingRef, {
+          pet: {
+            ...pet,
+            stage: PET_STAGES.EGG,
+            exp: 0,
+          },
+        });
+      });
+
+      Alert.alert(
+        "Pet reset",
+        "The shared pet is back to Egg form with 0 EXP for you and your partner.",
+      );
+    } catch (error) {
+      console.error("Error resetting shared pet:", error);
+      Alert.alert("Unable to reset pet", error.message || "Please try again.");
+    } finally {
+      setResettingPet(false);
+    }
+  };
+
+  const confirmResetPet = () => {
+    if (resettingPet) return;
+
+    Alert.alert(
+      "Reset shared pet?",
+      "This will return the pet to Egg form and set EXP to 0 for both you and your partner. Tap Reset Pet to confirm.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Reset Pet",
+          style: "destructive",
+          onPress: handleResetPet,
+        },
+      ],
+    );
+  };
+
   return (
     <View style={styles.container}>
+      <Image
+        source={require("../../assets/BG/Pattern-Cyan.png")}
+        style={styles.BGimage}
+        resizeMode="cover"
+      />
       <View style={styles.profileContent}>
         <HeadingText style={styles.header}>Profile</HeadingText>
 
@@ -65,7 +149,9 @@ export default function ProfileScreen() {
 
           <View style={styles.detail}>
             <LabelText style={styles.label}>Email</LabelText>
-            <AppText style={styles.value}>{user?.email ?? "Unavailable"}</AppText>
+            <AppText style={styles.value}>
+              {user?.email ?? "Unavailable"}
+            </AppText>
           </View>
 
           <View style={[styles.detail, styles.lastDetail]}>
@@ -79,14 +165,35 @@ export default function ProfileScreen() {
             </AppText>
           </View>
         </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Reset shared pet to Egg and clear EXP"
+          onPress={confirmResetPet}
+          disabled={resettingPet}
+          activeOpacity={0.85}
+          style={[
+            styles.debugButton,
+            resettingPet && styles.debugButtonDisabled,
+          ]}
+        >
+          <LinearGradient
+            colors={["#666666", "#171717"]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={styles.debugButtonGradient}
+          >
+            <ButtonText style={styles.debugButtonText}>
+              {resettingPet ? "Resetting..." : "Reset Pet (Debug)"}
+            </ButtonText>
+          </LinearGradient>
+        </TouchableOpacity>
+        <PrimaryButton
+          title="Sign out"
+          color="#DC143C"
+          onPress={handleLogout}
+          width="100%"
+        />
       </View>
-
-      <PrimaryButton
-        title="Sign out"
-        color="#DC143C"
-        onPress={handleLogout}
-        width="100%"
-      />
     </View>
   );
 }
@@ -95,12 +202,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "space-between",
-    paddingHorizontal: 24,
-    paddingTop: 40,
-    paddingBottom: 24,
     backgroundColor: "#f2f2f2",
   },
   profileContent: {
+    paddingHorizontal: 24,
+    paddingVertical: 64,
     alignItems: "center",
   },
   header: {
@@ -120,9 +226,31 @@ const styles = StyleSheet.create({
   detailsCard: {
     width: "100%",
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderColor: "#C6D1D2",
+    borderWidth: 4,
+    borderRadius: 10,
     paddingHorizontal: 18,
     paddingVertical: 4,
+  },
+  debugButton: {
+    width: "100%",
+    borderWidth: 3,
+    borderColor: "#3D3D3D",
+    borderRadius: 10,
+    overflow: "hidden",
+    marginVertical: 8,
+  },
+  debugButtonDisabled: {
+    opacity: 0.6,
+  },
+  debugButtonGradient: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  debugButtonText: {
+    color: "#FFFFFF",
   },
   detail: {
     paddingVertical: 14,
@@ -141,5 +269,11 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 15,
     color: "#1E293B",
+  },
+  BGimage: {
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    height: "100%",
   },
 });

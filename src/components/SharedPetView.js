@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -22,9 +22,15 @@ import ProgressBar from "./ProgressBar";
 import ActivityListItem from "./ActivityListItem";
 import AppText, { HeadingText } from "./AppText";
 import RefreshIcon from "../../assets/Icons/Refresh.svg";
+import {
+  getMaxExpForStage,
+  getNextPetStage,
+  getPetStage,
+  PET_SPRITES,
+  PET_STAGES,
+} from "../utils/petEvolution";
 
 const MAX_HEALTH_SECONDS = 60; // Dictates how many seconds it takes for health to go down
-const MAX_EXP = 100;
 const ACTIVITY_EXP_REWARD = 10;
 const ACTIVITY_HP_REWARD = 15;
 const ACTIVITY_NAMES = ["Q&A", "Camera", "Voice Notes", "Play"]; // hard coded list of activities
@@ -39,6 +45,7 @@ const createActivities = () =>
 
 // Initialize pet
 const createPet = () => ({
+  stage: PET_STAGES.EGG,
   exp: 0,
   health: MAX_HEALTH_SECONDS,
 });
@@ -62,6 +69,7 @@ export default function SharedPetView({
   // Pet stuff
   const [petSnapshot, setPetSnapshot] = useState(null);
   const [petError, setPetError] = useState(false);
+  const evolutionNavigationStarted = useRef(false);
 
   // For timer
   const [now, setNow] = useState(0);
@@ -226,7 +234,10 @@ export default function SharedPetView({
     // Update shared pet exp and health
     await updatePet((pet) => ({
       ...pet,
-      exp: Math.min(pet.exp + ACTIVITY_EXP_REWARD, MAX_EXP),
+      exp: Math.min(
+        pet.exp + ACTIVITY_EXP_REWARD,
+        getMaxExpForStage(getPetStage(pet)),
+      ),
       health: Math.min(pet.health + ACTIVITY_HP_REWARD, MAX_HEALTH_SECONDS),
     }));
 
@@ -252,6 +263,7 @@ export default function SharedPetView({
     } else if (key === "Camera") {
       navigation.navigate("CameraTaskScreen", {
         onComplete: () => handleCompleteActivity(key),
+        petStage: getPetStage(petSnapshot?.pet),
       });
     } else {
       handleCompleteActivity(key).catch(handleUpdateError);
@@ -273,6 +285,29 @@ export default function SharedPetView({
     (pet?.health ?? MAX_HEALTH_SECONDS) - elapsedSeconds,
     0,
   ); // decreases by the second
+  const petStage = getPetStage(pet);
+  const maxExp = getMaxExpForStage(petStage);
+  const canEvolve =
+    !readOnly &&
+    getNextPetStage(petStage) !== null &&
+    (pet?.exp ?? 0) >= maxExp &&
+    health > 0;
+
+  useEffect(() => {
+    if (!canEvolve) {
+      evolutionNavigationStarted.current = false;
+      return;
+    }
+
+    if (!evolutionNavigationStarted.current && pairingId) {
+      evolutionNavigationStarted.current = true;
+
+      navigation.navigate("EvolutionScreen", {
+        pairingId,
+        stage: petStage,
+      });
+    }
+  }, [canEvolve, navigation, pairingId, petStage]);
 
   const incompleteActivities = activities.filter(
     (activity) => !activity.completed,
@@ -310,8 +345,8 @@ export default function SharedPetView({
           <View style={styles.barContainer}>
             <ProgressBar
               label="Exp"
-              value={Math.min(pet?.exp ?? 0, MAX_EXP)}
-              max={MAX_EXP}
+              value={Math.min(pet?.exp ?? 0, maxExp)}
+              max={maxExp}
             />
             <ProgressBar label="Hp" value={health} max={MAX_HEALTH_SECONDS} />
           </View>
@@ -339,7 +374,7 @@ export default function SharedPetView({
 
           <View style={styles.spriteStage}>
             <Image
-              source={require("../../assets/Sprites/MaoEgg.png")}
+              source={PET_SPRITES[petStage]}
               style={styles.petSprite}
               resizeMode="contain"
               accessible
