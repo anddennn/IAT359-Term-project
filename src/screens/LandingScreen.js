@@ -1,9 +1,8 @@
-import { StyleSheet, Text, View, Image, Button } from "react-native";
-import { useEffect, useState } from "react";
-import { auth } from "../firebaseConfig";
-import { NavigationContainer, useNavigation } from "@react-navigation/native";
+import { StyleSheet, View, Image } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import PrimaryButton from "../components/PrimaryButton";
 import SecondaryButton from "../components/SecondaryButton";
+import { DisplayText } from "../components/AppText";
 
 export default function LandingScreen() {
   const navigation = useNavigation();
@@ -12,23 +11,40 @@ export default function LandingScreen() {
     <View style={styles.container}>
       <Image
         source={require("../../assets/BG/Landing.png")}
-        style={styles.image}
-        resizeMode="repeat"
+        style={styles.BGimage}
+        resizeMode="cover"
       />
-
-      {/* Action Buttons */}
+      {/* Landing Contents */}
       <View style={styles.landingContainer}>
-        <Text style={styles.header}>PLING!: Your Virtual Pet Child Thing!</Text>
-        <View>
-          <PrimaryButton
-            title="Sign Up"
-            onPress={() => navigation.navigate("SignUp")}
+        {/* Logo / Illustration */}
+        <View style={styles.logoContainer}>
+          <Image
+            source={require("../../assets/PlingLogo.png")}
+            style={styles.logo}
+            resizeMode="contain"
           />
-          <SecondaryButton
-            text="Already have an account?"
-            link="Sign in."
-            onPress={() => navigation.navigate("SignIn")}
-          />
+        </View>
+
+        {/* Title + Buttons */}
+        <View style={styles.bottomContainer}>
+          <View style={styles.titleContainer}>
+            <DisplayText style={styles.title}>Your Virtual</DisplayText>
+
+            <DisplayText style={styles.pinkTitle}>Pet Child Thing!</DisplayText>
+          </View>
+
+          <View style={styles.buttonContainer}>
+            <PrimaryButton
+              title="Register Now!"
+              onPress={() => navigation.navigate("SignUp")}
+            />
+
+            <SecondaryButton
+              text="Already Have An Account?"
+              link="Sign In."
+              onPress={() => navigation.navigate("SignIn")}
+            />
+          </View>
         </View>
       </View>
     </View>
@@ -40,26 +56,57 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#f2f2f2",
     justifyContent: "center",
-    alignContent: "center",
+    alignContent: "flex-start",
   },
-  image: {
+  logo: {
+    width: "75%",
+    resizeMode: "contain",
+    alignSelf: "center",
+  },
+  BGimage: {
     width: "100%",
     height: "100%",
     resizeMode: "cover",
     justifyContent: "center",
     position: "absolute",
   },
-  header: {
-    fontSize: 24,
-    marginBottom: 24,
+  bottomContainer: {
+    width: "100%",
+    alignItems: "center",
+  },
+
+  titleContainer: {
+    width: "100%",
+    marginBottom: 12,
+  },
+
+  title: {
+    color: "#064752",
+    fontSize: 42,
+    marginBottom: 0,
     textAlign: "center",
     fontWeight: "bold",
+    marginBottom: "-12",
+  },
+  pinkTitle: {
+    color: "#FF0093",
+    fontSize: 42,
+    marginBottom: 0,
+    textAlign: "center",
+    fontWeight: "bold",
+    marginBottom: "-2",
+  },
+  buttonContainer: {
+    width: "100%",
+    alignItems: "center",
+    gap: 10,
   },
   landingContainer: {
-    height: "90%",
+    height: "100%",
     flexDirection: "column",
     alignContent: "center",
     justifyContent: "space-between",
-    padding: 75,
+    padding: 24,
+    paddingBottom: 88,
   },
 });

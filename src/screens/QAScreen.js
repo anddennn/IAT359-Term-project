@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import {
+  View,
+  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  TouchableOpacity,
+} from "react-native";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
-import BackButton from "../components/BackButton";
 import InputText from "../components/InputText";
 import PrimaryButton from "../components/PrimaryButton";
+import AppText, { HeadingText } from "../components/AppText";
+import BackIcon from "../../assets/Icons/Back.svg";
+import UserIcon from "../../assets/Icons/User.svg";
 
 // A temporary list of questions.
 const QUESTIONS = [
@@ -13,6 +23,8 @@ const QUESTIONS = [
   "What is a habit your partner has that makes you smile?",
   "What is your partner's dream vacation destination?",
 ];
+const ANSWERED_COLOR = "#FF0093";
+const PENDING_COLOR = "#8A999C";
 
 export default function QAScreen({ route, navigation }) {
   const { pairingId, userId, partnerId, onComplete } = route.params;
@@ -57,19 +69,11 @@ export default function QAScreen({ route, navigation }) {
     return () => unsubscribe();
   }, [pairingId]);
 
-  if (loading || !pairingData?.qaSession) {
-    return (
-      <View style={styles.centerContainer}>
-        <BackButton title="Back to pet" onPress={returnToPet} />
-        <ActivityIndicator size="large" color="#0e8f66" />
-      </View>
-    );
-  }
-
   // Figure out who has answered based on the database data
-  const qaSession = pairingData.qaSession;
-  const myAnswer = qaSession.answers[userId];
-  const partnerAnswer = partnerId ? qaSession.answers[partnerId] : null;
+  const qaSession = pairingData?.qaSession;
+  const answers = qaSession?.answers ?? {};
+  const myAnswer = answers[userId];
+  const partnerAnswer = partnerId ? answers[partnerId] : null;
 
   const hasAnswered = !!myAnswer;
   const partnerHasAnswered = !!partnerAnswer;
@@ -111,54 +115,116 @@ export default function QAScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <BackButton title="Back to pet" onPress={returnToPet} />
-      <Text style={styles.title}>Q&A</Text>
+      <Image
+        source={require("../../assets/BG/Pattern-Cyan.png")}
+        style={styles.BGimage}
+        resizeMode="cover"
+      />
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Back to pet"
+          onPress={returnToPet}
+          activeOpacity={0.8}
+          style={styles.backButton}
+        >
+          <BackIcon width={32} height={32} />
+        </TouchableOpacity>
 
-      <Text style={styles.questionText}>{qaSession.question}</Text>
-
-      {!hasAnswered ? (
-        <View style={styles.contentBlock}>
-          <InputText
-            placeholder="Type your answer..."
-            value={myAnswerInput}
-            onChangeText={setMyAnswerInput}
-            multiline
-          />
-          <PrimaryButton
-            title="Submit"
-            color="#0e8f66"
-            onPress={handleSubmitAnswer}
-            style={styles.submitButton}
-          />
-        </View>
-      ) : (
-        <View style={styles.contentBlock}>
-          <View style={styles.answerRow}>
-            <Text style={styles.avatarIcon}>👤</Text>
-            <Text style={styles.answerText}>{myAnswer}</Text>
+        {loading || !qaSession ? (
+          <View style={styles.loadingContent}>
+            <ActivityIndicator size="large" color={ANSWERED_COLOR} />
+            <AppText style={styles.loadingText}>
+              Loading your question...
+            </AppText>
           </View>
+        ) : (
+          <>
+            <HeadingText style={styles.title}>Q&A</HeadingText>
 
-          <View style={styles.answerRow}>
-            <Text style={styles.avatarIcon}>👤</Text>
-            <Text
-              style={[
-                styles.answerText,
-                !partnerHasAnswered && styles.pendingText,
-              ]}
-            >
-              {partnerHasAnswered ? partnerAnswer : "Pending..."}
-            </Text>
-          </View>
+            <View style={styles.questionCard}>
+              <AppText style={styles.questionText}>
+                {qaSession.question}
+              </AppText>
+            </View>
 
-          <PrimaryButton
-            title={completing ? "Completing..." : "Complete Task"}
-            color="#0e8f66"
-            disabled={!bothAnswered || completing}
-            onPress={handleCompleteTask}
-            style={styles.completeButton}
-          />
-        </View>
-      )}
+            {!hasAnswered && (
+              <View style={styles.formContainer}>
+                <InputText
+                  label="Your answer"
+                  placeholder="Type your answer..."
+                  value={myAnswerInput}
+                  onChangeText={setMyAnswerInput}
+                  multiline
+                  style={styles.answerInput}
+                />
+                <PrimaryButton
+                  title="Submit"
+                  onPress={handleSubmitAnswer}
+                  disabled={!myAnswerInput.trim()}
+                  style={styles.submitButton}
+                />
+              </View>
+            )}
+
+            <View style={styles.answersSection}>
+              <HeadingText style={styles.sectionTitle}>
+                Answer status
+              </HeadingText>
+              <View style={styles.answerRow}>
+                <UserIcon
+                  width={32}
+                  height={33}
+                  fill={hasAnswered ? ANSWERED_COLOR : PENDING_COLOR}
+                />
+                <View style={styles.answerContent}>
+                  <AppText style={styles.answerLabel}>You</AppText>
+                  <AppText
+                    style={[
+                      styles.answerText,
+                      !hasAnswered && styles.pendingText,
+                    ]}
+                  >
+                    {hasAnswered ? myAnswer : "Waiting for your answer"}
+                  </AppText>
+                </View>
+              </View>
+
+              <View style={styles.answerRow}>
+                <UserIcon
+                  width={32}
+                  height={33}
+                  fill={partnerHasAnswered ? ANSWERED_COLOR : PENDING_COLOR}
+                />
+                <View style={styles.answerContent}>
+                  <AppText style={styles.answerLabel}>Partner</AppText>
+                  <AppText
+                    style={[
+                      styles.answerText,
+                      !partnerHasAnswered && styles.pendingText,
+                    ]}
+                  >
+                    {partnerHasAnswered ? partnerAnswer : "Pending..."}
+                  </AppText>
+                </View>
+              </View>
+            </View>
+
+            {hasAnswered && (
+              <PrimaryButton
+                title={completing ? "Completing..." : "Complete Task"}
+                disabled={!bothAnswered || completing}
+                onPress={handleCompleteTask}
+                style={styles.completeButton}
+              />
+            )}
+          </>
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -166,65 +232,108 @@ export default function QAScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    gap: 20,
-    padding: 24,
-    backgroundColor: "#f2f2f2",
-    paddingVertical: 40,
+    backgroundColor: "#FFFFFF",
   },
-  centerContainer: {
+  BGimage: {
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    height: "100%",
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+    paddingBottom: 24,
+    gap: 16,
+  },
+  backButton: {
+    alignSelf: "flex-start",
+    padding: 4,
+  },
+  loadingContent: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
+    gap: 12,
+  },
+  loadingText: {
+    color: "#41615E",
   },
   title: {
     fontSize: 32,
-    fontWeight: "600",
-    marginBottom: 20,
-    color: "#333",
+    color: "#064752",
     textAlign: "center",
+  },
+  questionCard: {
+    width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 3,
+    borderColor: "#C6D1D2",
+    borderRadius: 14,
+    padding: 18,
   },
   questionText: {
     fontSize: 20,
-    fontWeight: "500",
     lineHeight: 28,
-    color: "#222",
-    borderBottomWidth: 1,
-    borderBottomColor: "#333",
-    paddingBottom: 15,
+    color: "#064752",
   },
-  contentBlock: {
-    flex: 1,
+  formContainer: {
+    gap: 8,
+  },
+  answerInput: {
+    minHeight: 112,
+    paddingVertical: 12,
+    textAlignVertical: "top",
+    color: "#064752",
+    borderColor: "#C6D1D2",
+    backgroundColor: "#FFFFFF",
   },
   submitButton: {
     width: "100%",
+    marginVertical: 4,
+  },
+  answersSection: {
+    gap: 10,
+  },
+  sectionTitle: {
+    color: "#064752",
+    fontSize: 18,
+  },
+  answerContent: {
+    flex: 1,
   },
   answerRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 8,
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 3,
+    borderColor: "#C6D1D2",
+    padding: 14,
+    borderRadius: 12,
   },
-  avatarIcon: {
-    fontSize: 24,
-    marginRight: 10,
+  answerLabel: {
+    color: "#41615E",
+    fontSize: 14,
+    fontWeight: "bold",
   },
   answerText: {
     fontSize: 16,
-    color: "#333",
-    fontWeight: "500",
-    flex: 1,
+    lineHeight: 22,
+    color: "#064752",
   },
   pendingText: {
-    color: "#aaa",
+    color: PENDING_COLOR,
     fontStyle: "italic",
+    fontFamily: "Afacad-Italic",
     fontWeight: "400",
   },
   completeButton: {
     width: "100%",
-    marginTop: "auto",
-    marginBottom: 40,
+    marginVertical: 4,
   },
 });

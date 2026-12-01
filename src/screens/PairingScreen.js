@@ -1,25 +1,42 @@
 import React, { useState, useEffect } from "react";
 import {
-  Button,
   StyleSheet,
-  Text,
   View,
+  Image,
   TextInput,
   Alert,
   ActivityIndicator,
   TouchableOpacity,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { auth, db } from "../firebaseConfig";
 import { signOut } from "firebase/auth";
 import { doc, setDoc, getDoc, deleteDoc, onSnapshot } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import PrimaryButton from "../components/PrimaryButton";
+import SecondaryButton from "../components/SecondaryButton";
+import AppText, {
+  DisplayText,
+  HeadingText,
+  scaleTextStyle,
+  useFontScaleSettings,
+} from "../components/AppText";
+import BackIcon from "../../assets/Icons/Back.svg";
+import GenCodeIcon from "../../assets/Icons/GenCode.svg";
+import InputIcon from "../../assets/Icons/Input.svg";
+
+const BACKGROUND_IMAGES = {
+  default: require("../../assets/BG/Pattern-Cyan.png"),
+  generate: require("../../assets/BG/Pattern-Pink.png"),
+  input: require("../../assets/BG/Pattern-Green.png"),
+};
 
 export default function PairingScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("default");
   const [generatedCode, setGeneratedCode] = useState("");
   const [inputCode, setInputCode] = useState("");
+  const { fontScale } = useFontScaleSettings();
   const currentUserId = auth.currentUser?.uid;
 
   // Listen for pairing status updates
@@ -79,6 +96,20 @@ export default function PairingScreen({ navigation }) {
     }
     setGeneratedCode("");
     setViewMode("default");
+  };
+
+  const handleBack = async () => {
+    try {
+      if (generatedCode) {
+        await deleteDoc(doc(db, "pairingCodes", generatedCode));
+      }
+      await signOut(auth);
+    } catch (error) {
+      Alert.alert(
+        "Error",
+        "Could not return to the landing screen: " + error.message,
+      );
+    }
   };
 
   // Process submitted pairing code
@@ -148,89 +179,168 @@ export default function PairingScreen({ navigation }) {
   if (loading) {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color="#0000ff" />
-        <Text style={{ marginTop: 10 }}>Checking pairing status...</Text>
+        <Image
+          source={BACKGROUND_IMAGES.default}
+          style={styles.BGimage}
+          resizeMode="cover"
+        />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#064752" />
+          <AppText style={styles.loadingText}>
+            Checking pairing status...
+          </AppText>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      {viewMode === "default" && (
-        <View style={styles.content}>
-          <Text style={styles.title}>Pair Accounts</Text>
-          <Text style={styles.subtitle}>
-            Link with your partner to share a pet!
-          </Text>
+      <Image
+        source={BACKGROUND_IMAGES[viewMode]}
+        style={styles.BGimage}
+        resizeMode="cover"
+      />
 
-          <PrimaryButton
-            title="Generate a Pair Code"
-            onPress={handleGenerateCode}
-          />
-          <PrimaryButton
-            title="I have a code"
-            onPress={() => setViewMode("input")}
-            color="#007BFF"
-          />
-        </View>
-      )}
+      <View style={styles.contentContainer}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Return to the landing screen"
+          style={styles.backButton}
+          onPress={handleBack}
+        >
+          <BackIcon width={32} height={32} />
+        </TouchableOpacity>
 
-      {viewMode === "generate" && (
-        <View style={styles.content}>
-          <Text style={styles.title}>Your Code</Text>
-          <Text style={styles.codeText}>{generatedCode}</Text>
+        {viewMode === "default" && (
+          <View style={styles.content}>
+            <HeadingText style={styles.title}>Pair with a User</HeadingText>
+            <AppText style={styles.subtitle}>
+              Choose a method to pair with your partner and start co-parenting
+              your pling!
+            </AppText>
 
-          <ActivityIndicator
-            size="small"
-            color="#0000ff"
-            style={{ marginVertical: 20 }}
-          />
-          <Text style={styles.waitingText}>
-            Waiting for partner to enter code...
-          </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={handleGenerateCode}
+              activeOpacity={0.85}
+              style={styles.methodCard}
+            >
+              <LinearGradient
+                colors={["#D5F2EF", "#FFFFFF"]}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={styles.methodCardContent}
+              >
+                <View style={[styles.iconTile, styles.generateIconTile]}>
+                  <GenCodeIcon width={32} height={32} />
+                </View>
+                <View style={styles.methodText}>
+                  <AppText style={styles.methodTitle}>
+                    Generate a pairing code
+                  </AppText>
+                  <AppText style={styles.methodDescription}>
+                    Generate a 6-digit pairing code for your partner to input.
+                  </AppText>
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
 
-          <PrimaryButton
-            title="Cancel"
-            color="#000"
-            onPress={handleCancelGenerate}
-          />
-        </View>
-      )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => setViewMode("input")}
+              activeOpacity={0.85}
+              style={styles.methodCard}
+            >
+              <LinearGradient
+                colors={["#D5F2EF", "#FFFFFF"]}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={styles.methodCardContent}
+              >
+                <View style={[styles.iconTile, styles.inputIconTile]}>
+                  <InputIcon width={32} height={32} />
+                </View>
+                <View style={styles.methodText}>
+                  <AppText style={styles.methodTitle}>
+                    Enter a 6-digit code
+                  </AppText>
+                  <AppText style={styles.methodDescription}>
+                    Input an existing 6-digit pairing code from your partner.
+                  </AppText>
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        )}
 
-      {viewMode === "input" && (
-        <View style={styles.content}>
-          <Text style={styles.title}>Enter Partner's Code</Text>
+        {viewMode === "generate" && (
+          <View style={styles.content}>
+            <View style={styles.modeIconContainer}>
+              <View style={[styles.iconTile, styles.generateIconTile]}>
+                <GenCodeIcon width={32} height={32} />
+              </View>
+            </View>
+            <HeadingText style={styles.title}>Your Code</HeadingText>
+            <DisplayText style={styles.codeText}>{generatedCode}</DisplayText>
 
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. A8F9B2"
-            value={inputCode}
-            onChangeText={setInputCode}
-            autoCapitalize="characters"
-            maxLength={6}
-          />
+            <ActivityIndicator
+              size="small"
+              color="#064752"
+              style={styles.waitingIndicator}
+            />
+            <AppText style={styles.waitingText}>
+              Waiting for partner to enter code...
+            </AppText>
 
-          <View style={styles.buttonRow}>
             <PrimaryButton
               title="Cancel"
-              color="#333"
-              onPress={() => setViewMode("default")}
-            />
-            <View style={{ width: 20 }} />
-            <PrimaryButton
-              title="Submit Code"
-              onPress={handleInputCodeSubmit}
+              color="#000"
+              onPress={handleCancelGenerate}
+              style={styles.actionButton}
             />
           </View>
-        </View>
-      )}
+        )}
 
-      <View style={styles.debugSection}>
-        <PrimaryButton
-          title="Sign out"
-          color="#DC143C"
-          onPress={() => signOut(auth)}
-        />
+        {viewMode === "input" && (
+          <View style={styles.content}>
+            <View style={styles.modeIconContainer}>
+              <View style={[styles.iconTile, styles.inputIconTile]}>
+                <InputIcon width={32} height={32} />
+              </View>
+            </View>
+            <HeadingText style={styles.title}>Enter Partner's Code</HeadingText>
+
+            <TextInput
+              style={scaleTextStyle(styles.input, fontScale)}
+              placeholder="e.g. A8F9B2"
+              value={inputCode}
+              onChangeText={setInputCode}
+              autoCapitalize="characters"
+              maxLength={6}
+            />
+
+            <View style={styles.buttonContainer}>
+              <PrimaryButton
+                title="Submit Code"
+                onPress={handleInputCodeSubmit}
+                style={styles.actionButton}
+              />
+
+              <SecondaryButton
+                link="Cancel"
+                onPress={() => setViewMode("default")}
+                style={styles.actionButton}
+              />
+              {/* <PrimaryButton
+                title="Cancel"
+                color="#333"
+                onPress={() => setViewMode("default")}
+                style={styles.actionButton}
+              /> */}
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -239,56 +349,134 @@ export default function PairingScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  BGimage: {
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    height: "55%",
+  },
+  contentContainer: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+  },
+  backButton: {
+    alignSelf: "flex-start",
+    padding: 2,
+    marginBottom: 28,
+  },
+  loadingContainer: {
+    flex: 1,
     alignItems: "center",
-    backgroundColor: "white",
-    padding: 20,
+    justifyContent: "center",
+  },
+  loadingText: {
+    marginTop: 10,
   },
   content: {
-    alignItems: "center",
     width: "100%",
   },
   title: {
-    fontSize: 26,
+    color: "#064752",
+    fontSize: 36,
+    textAlign: "center",
     fontWeight: "bold",
-    marginBottom: 10,
+    marginBottom: 24,
   },
   subtitle: {
+    color: "#516171",
     fontSize: 16,
-    color: "gray",
-    marginBottom: 40,
+    lineHeight: 16,
+    marginBottom: 36,
     textAlign: "center",
+    paddingHorizontal: 16,
+  },
+  methodCard: {
+    width: "100%",
+    borderWidth: 3,
+    borderColor: "#C6D1D2",
+    borderRadius: 14,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  methodCardContent: {
+    minHeight: 84,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  iconTile: {
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modeIconContainer: {
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  generateIconTile: {
+    backgroundColor: "#FF0093",
+  },
+  inputIconTile: {
+    backgroundColor: "#3AB58F",
+  },
+  methodText: {
+    flex: 1,
+  },
+  methodTitle: {
+    color: "#054752",
+    fontSize: 16,
+    fontWeight: "bold",
+    marginBottom: 4,
+  },
+  methodDescription: {
+    color: "#516171",
+    fontSize: 14,
+    lineHeight: 14,
   },
   codeText: {
     fontSize: 48,
     fontWeight: "bold",
     letterSpacing: 5,
-    color: "#333",
+    color: "#064752",
     marginVertical: 20,
+    textAlign: "center",
   },
   waitingText: {
-    fontSize: 16,
-    color: "gray",
-    marginBottom: 30,
+    color: "#516171",
+    marginBottom: 24,
+    textAlign: "center",
   },
   input: {
+    fontFamily: "Afacad",
     height: 60,
-    width: "80%",
-    borderColor: "#ccc",
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    marginBottom: 30,
+    width: "100%",
+    borderColor: "#C6D1D2",
+    borderWidth: 4,
+    borderRadius: 10,
+    paddingHorizontal: 24,
+    marginBottom: 16,
     fontSize: 24,
     textAlign: "center",
     letterSpacing: 3,
+    backgroundColor: "#F5F6F6",
   },
-  buttonRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  buttonContainer: {
+    width: "100%",
+    alignItems: "center",
+    gap: 10,
   },
-  debugSection: {
-    position: "absolute",
-    bottom: 40,
+  actionButton: {
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  waitingIndicator: {
+    marginVertical: 20,
   },
 });

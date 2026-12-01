@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import { StyleSheet, Text, View, ActivityIndicator, Alert } from "react-native";
+import { StyleSheet, View, ActivityIndicator, Alert } from "react-native";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
 import { auth, db } from "../firebaseConfig";
 import { doc, getDoc, updateDoc, onSnapshot } from "firebase/firestore";
+import AppText, { LabelText } from "../components/AppText";
 
 // Calculates the distance between two coordinates using the Haversine formula
 const calculateDistance = (lat1, lon1, lat2, lon2) => {
@@ -36,7 +37,7 @@ const getWeatherCondition = (code) => {
 const fetchWeather = async (latitude, longitude) => {
   try {
     const response = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code,temperature_2m`
+      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code,temperature_2m`,
     );
     const data = await response.json();
     return data.current;
@@ -173,7 +174,9 @@ export default function LocationScreen() {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#007BFF" />
-        <Text style={styles.loadingText}>Locating you and your partner...</Text>
+        <AppText style={styles.loadingText}>
+          Locating you and your partner...
+        </AppText>
       </View>
     );
   }
@@ -185,36 +188,37 @@ export default function LocationScreen() {
         <View style={styles.weatherRow}>
           {/* Current User Weather Block */}
           <View style={styles.weatherBlock}>
-            <Text style={styles.label}>Your Weather</Text>
-            <Text style={styles.condition}>
+            <LabelText style={styles.label}>Your Weather</LabelText>
+            <AppText style={styles.condition}>
               {myWeather ? getWeatherCondition(myWeather.weather_code) : "--"}
-            </Text>
-            <Text style={styles.temperature}>
+            </AppText>
+            <AppText style={styles.temperature}>
               {myWeather ? `${myWeather.temperature_2m}°C` : "--"}
-            </Text>
+            </AppText>
           </View>
 
           <View style={styles.divider} />
 
           {/* Partner Weather Block */}
           <View style={styles.weatherBlock}>
-            <Text style={styles.label}>Partner's Weather</Text>
-            <Text style={styles.condition}>
+            <LabelText style={styles.label}>Partner's Weather</LabelText>
+            <AppText style={styles.condition}>
               {partnerWeather
                 ? getWeatherCondition(partnerWeather.weather_code)
                 : "--"}
-            </Text>
-            <Text style={styles.temperature}>
+            </AppText>
+            <AppText style={styles.temperature}>
               {partnerWeather ? `${partnerWeather.temperature_2m}°C` : "--"}
-            </Text>
+            </AppText>
           </View>
         </View>
 
         {/* Distance Indicator */}
         {distance && (
-          <Text style={styles.distanceText}>
-            You are <Text style={styles.boldText}>{distance}km</Text> apart
-          </Text>
+          <AppText style={styles.distanceText}>
+            You are <AppText style={styles.boldText}>{distance}km</AppText>{" "}
+            apart
+          </AppText>
         )}
       </View>
 
@@ -281,6 +285,8 @@ const styles = StyleSheet.create({
     left: 20,
     right: 20,
     backgroundColor: "#fff",
+    borderWidth: 4,
+    borderColor: "#C6D1D2",
     padding: 20,
     borderRadius: 15,
     zIndex: 1, // Ensures the card renders above the MapView

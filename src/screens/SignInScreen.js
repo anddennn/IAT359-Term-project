@@ -1,17 +1,13 @@
-import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, View, TextInput, Button } from "react-native";
-import { useEffect, useState } from "react";
+import { StyleSheet, View, Image, TouchableOpacity } from "react-native";
+import { useState } from "react";
 import { auth } from "../firebaseConfig";
-import { NavigationContainer, useNavigation } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import {
-  onAuthStateChanged,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-} from "firebase/auth";
+import { useNavigation } from "@react-navigation/native";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import PrimaryButton from "../components/PrimaryButton";
 import SecondaryButton from "../components/SecondaryButton";
 import InputText from "../components/InputText";
+import { HeadingText } from "../components/AppText";
+import BackIcon from "../../assets/Icons/Back.svg";
 
 export default function SignInScreen() {
   // state variables to track email and password inputs.
@@ -40,33 +36,54 @@ export default function SignInScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}>Welcome Back!</Text>
-
-      {/* Email Input */}
-      <InputText
-        label="Email"
-        placeholder="example@gmail.com..."
-        secure={false}
-        value={email}
-        onChangeText={setEmail}
+      <Image
+        source={require("../../assets/BG/Pattern-Cyan.png")}
+        style={styles.BGimage}
+        resizeMode="cover"
       />
 
-      {/* Password Input */}
-      <InputText
-        label="Password"
-        placeholder="password..."
-        secure={true}
-        value={password}
-        onChangeText={setPassword}
-      />
+      <View style={styles.contentContainer}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <BackIcon width={32} height={32} />
+        </TouchableOpacity>
 
-      {/* Action Buttons */}
-      <PrimaryButton title="Sign In" onPress={handleSignIn} />
-      <SecondaryButton
-        text="Don't have an account yet?"
-        link="Sign up now."
-        onPress={() => navigation.navigate("SignUp")}
-      />
+        <HeadingText style={styles.title}>Welcome Back!</HeadingText>
+
+        <View style={styles.formContainer}>
+          <InputText
+            label="Email"
+            placeholder="example@gmail.com..."
+            secure={false}
+            value={email}
+            onChangeText={setEmail}
+          />
+
+          <InputText
+            label="Password"
+            placeholder="password..."
+            secure={true}
+            value={password}
+            onChangeText={setPassword}
+          />
+
+          <View style={styles.buttonContainer}>
+            <PrimaryButton
+              title="Sign In"
+              onPress={handleSignIn}
+              width="100%"
+              style={styles.actionButton}
+            />
+            <SecondaryButton
+              text="Don't have an account yet?"
+              link="Sign up now."
+              onPress={() => navigation.navigate("SignUp")}
+            />
+          </View>
+        </View>
+      </View>
     </View>
   );
 }
@@ -74,20 +91,43 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
-    padding: 20,
-    paddingVertical: 40,
-    backgroundColor: "#f2f2f2",
+    backgroundColor: "#FFFFFF",
   },
-  header: {
-    fontSize: 24,
-    marginBottom: 24,
+  title: {
+    color: "#064752",
+    fontSize: 36,
     textAlign: "center",
     fontWeight: "bold",
+    marginBottom: 24,
   },
-  footer: {
-    marginTop: 20,
-    textAlign: "center",
-    color: "#888",
+  BGimage: {
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    height: "55%",
+  },
+  contentContainer: {
+    flex: 1,
+    padding: 24,
+    paddingTop: 32,
+  },
+  backButton: {
+    alignSelf: "flex-start",
+    padding: 4,
+    marginBottom: 40,
+  },
+  formContainer: {
+    width: "100%",
+    gap: 8,
+  },
+  buttonContainer: {
+    width: "100%",
+    alignItems: "center",
+    gap: 10,
+  },
+  actionButton: {
+    width: "100%",
+    marginTop: 16,
+    marginBottom: 8,
   },
 });

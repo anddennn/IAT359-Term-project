@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import AppText, { ButtonText } from "./AppText";
 
 // Secondary button showing up as text and hyperlink
 
@@ -11,19 +12,22 @@ export default function SecondaryButton({
 }) {
   return (
     <View style={styles.row}>
-      <Text>{text}</Text>
+      <AppText>{text}</AppText>
       <TouchableOpacity
         disabled={disabled}
         onPress={onPress}
         style={[disabled && styles.disabled, style]}
       >
-        <Text style={styles.link}>{link}</Text>
+        <ButtonText style={styles.link}>{link}</ButtonText>
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  text: {
+    color: "#41615E",
+  },
   row: {
     flexDirection: "row",
     gap: 4,
@@ -32,7 +36,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   link: {
-    color: "#2563EB",
+    color: "#FF0093",
     fontWeight: "bold",
     textDecorationLine: "underline",
   },
