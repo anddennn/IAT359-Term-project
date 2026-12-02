@@ -19,7 +19,8 @@
       "favicon": "./assets/PlingLogo.png"
     },
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-audio"
     ]
   }
 }

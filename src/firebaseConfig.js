@@ -4,8 +4,9 @@ import * as FirebaseAuth from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { Platform } from "react-native";
 import ReactNativeAsyncStorage from "@react-native-async-storage/async-storage";
+import { getStorage } from "firebase/storage";
 
-// Your web app's Firebase configuration
+//Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBRum2tEthGDLV1IqDId6SzaEexZnFn6F4",
   authDomain: "iat359termproject.firebaseapp.com",
@@ -27,3 +28,4 @@ export const auth =
       });
 // Initialize Cloud Firestore and get a reference to the service
 export const db = getFirestore(app); // Exported db to use in other screens
+export const storage = getStorage(app);

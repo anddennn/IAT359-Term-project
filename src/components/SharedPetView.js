@@ -281,6 +281,19 @@ export default function SharedPetView({
         petStage,
         petHealthRatio: health / MAX_HEALTH_SECONDS,
       });
+    } else if (key === "Play") {
+      navigation.navigate("PlayTaskScreen", {
+        onComplete: () => handleCompleteActivity(key),
+        petStage,
+        petHealthRatio: health / MAX_HEALTH_SECONDS,
+      });
+    } else if (key === "Voice Notes") {
+      navigation.navigate("VoiceNotesScreen", {
+        onComplete: () => handleCompleteActivity(key),
+        pairingId,
+        userId,
+        petHealthRatio: health / MAX_HEALTH_SECONDS,
+      });
     } else {
       handleCompleteActivity(key).catch(handleUpdateError);
     }
@@ -389,7 +402,7 @@ export default function SharedPetView({
               data={incompleteActivities}
               keyExtractor={(activity) => activity.key}
               renderItem={({ item }) => {
-                const isNavigable = item.key === "Camera" || item.key === "Q&A";
+                const isNavigable = item.key === "Camera" || item.key === "Q&A" || item.key === "Play" || item.key === "Voice Notes";
                 return (
                   <ActivityListItem
                     label={item.value}
