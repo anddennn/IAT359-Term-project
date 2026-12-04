@@ -25,8 +25,8 @@ import RefreshIcon from "../../assets/Icons/Refresh.svg";
 import {
   getMaxExpForStage,
   getNextPetStage,
+  getPetSprite,
   getPetStage,
-  PET_SPRITES,
   PET_STAGES,
 } from "../utils/petEvolution";
 
@@ -118,6 +118,21 @@ export default function SharedPetView({
   }, [activityUserId]);
 
   const pairingId = account?.pairingId ?? null;
+  const hasCurrentPet = petSnapshot?.pairingId === pairingId;
+  const pet = hasCurrentPet ? petSnapshot.pet : null;
+  const lastUpdated = petSnapshot?.updatedAt?.toMillis?.() ?? now;
+  const elapsedSeconds = Math.floor(Math.max(now - lastUpdated, 0) / 1000);
+  const health = Math.max(
+    (pet?.health ?? MAX_HEALTH_SECONDS) - elapsedSeconds,
+    0,
+  );
+  const petStage = getPetStage(pet);
+  const maxExp = getMaxExpForStage(petStage);
+  const canEvolve =
+    !readOnly &&
+    getNextPetStage(petStage) !== null &&
+    (pet?.exp ?? 0) >= maxExp &&
+    health > 0;
 
   // Pairing listener that watches 'pairings' document and stores shared pet state.
   useEffect(() => {
@@ -263,7 +278,21 @@ export default function SharedPetView({
     } else if (key === "Camera") {
       navigation.navigate("CameraTaskScreen", {
         onComplete: () => handleCompleteActivity(key),
-        petStage: getPetStage(petSnapshot?.pet),
+        petStage,
+        petHealthRatio: health / MAX_HEALTH_SECONDS,
+      });
+    } else if (key === "Play") {
+      navigation.navigate("PlayTaskScreen", {
+        onComplete: () => handleCompleteActivity(key),
+        petStage,
+        petHealthRatio: health / MAX_HEALTH_SECONDS,
+      });
+    } else if (key === "Voice Notes") {
+      navigation.navigate("VoiceNotesScreen", {
+        onComplete: () => handleCompleteActivity(key),
+        pairingId,
+        userId,
+        petHealthRatio: health / MAX_HEALTH_SECONDS,
       });
     } else {
       handleCompleteActivity(key).catch(handleUpdateError);
@@ -272,26 +301,6 @@ export default function SharedPetView({
 
   const displayId = showPartnerId ? account?.pairedWith : userId;
   const title = displayId ?? (showPartnerId ? "Partner ID" : "User ID");
-
-  const hasCurrentPet = petSnapshot?.pairingId === pairingId;
-
-  const pet = hasCurrentPet ? petSnapshot.pet : null;
-
-  const lastUpdated = petSnapshot?.updatedAt?.toMillis?.() ?? now;
-
-  // Timer math
-  const elapsedSeconds = Math.floor(Math.max(now - lastUpdated, 0) / 1000); // by millisecond
-  const health = Math.max(
-    (pet?.health ?? MAX_HEALTH_SECONDS) - elapsedSeconds,
-    0,
-  ); // decreases by the second
-  const petStage = getPetStage(pet);
-  const maxExp = getMaxExpForStage(petStage);
-  const canEvolve =
-    !readOnly &&
-    getNextPetStage(petStage) !== null &&
-    (pet?.exp ?? 0) >= maxExp &&
-    health > 0;
 
   useEffect(() => {
     if (!canEvolve) {
@@ -374,7 +383,7 @@ export default function SharedPetView({
 
           <View style={styles.spriteStage}>
             <Image
-              source={PET_SPRITES[petStage]}
+              source={getPetSprite(petStage, health / MAX_HEALTH_SECONDS)}
               style={styles.petSprite}
               resizeMode="contain"
               accessible
@@ -393,7 +402,7 @@ export default function SharedPetView({
               data={incompleteActivities}
               keyExtractor={(activity) => activity.key}
               renderItem={({ item }) => {
-                const isNavigable = item.key === "Camera" || item.key === "Q&A";
+                const isNavigable = item.key === "Camera" || item.key === "Q&A" || item.key === "Play" || item.key === "Voice Notes";
                 return (
                   <ActivityListItem
                     label={item.value}

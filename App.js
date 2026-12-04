@@ -14,6 +14,8 @@ import EvolutionScreen from "./src/screens/EvolutionScreen";
 import CameraTaskScreen from "./src/screens/CameraTaskScreen";
 import QAScreen from "./src/screens/QAScreen";
 import LandingScreen from "./src/screens/LandingScreen";
+import PlayTaskScreen from "./src/screens/PlayTaskScreen";
+import VoiceNotesScreen from "./src/screens/VoiceNotesScreen";
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
@@ -51,6 +53,16 @@ export default function App() {
           name="QAScreen"
           component={QAScreen}
           options={{ title: "Partner Q&A" }}
+        />
+        <ProtectedStack.Screen
+          name="PlayTaskScreen"
+          component={PlayTaskScreen}
+          options={{ title: "Play Task" }}
+        />
+        <ProtectedStack.Screen
+          name="VoiceNotesScreen"
+          component={VoiceNotesScreen}
+          options={{ title: "Voice Notes" }}
         />
       </ProtectedStack.Navigator>
     );

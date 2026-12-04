@@ -17,12 +17,16 @@ import AppText, { HeadingText } from "../components/AppText";
 import BackIcon from "../../assets/Icons/Back.svg";
 import RefreshIcon from "../../assets/Icons/Refresh.svg";
 import FlashCameraIcon from "../../assets/Icons/FlashCamera.svg";
-import { getPetStage, PET_SPRITES } from "../utils/petEvolution";
+import { getPetSprite, getPetStage } from "../utils/petEvolution";
 
 export default function CameraTaskScreen({ navigation, route }) {
-  const { onComplete, petStage: requestedPetStage } = route.params ?? {};
+  const {
+    onComplete,
+    petStage: requestedPetStage,
+    petHealthRatio = 1,
+  } = route.params ?? {};
   const petStage = getPetStage({ stage: requestedPetStage });
-  const petSprite = PET_SPRITES[petStage];
+  const petSprite = getPetSprite(petStage, petHealthRatio);
   const returnToPet = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
