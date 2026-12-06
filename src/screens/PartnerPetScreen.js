@@ -4,12 +4,13 @@ import SharedPetView from "../components/SharedPetView";
 export default function PartnerPetScreen() {
   return (
     <View style={styles.container}>
+      {/* Background illustration for the partner view screen */}
       <Image
         source={require("../../assets/BG/Partner.png")}
         style={styles.BGimage}
         resizeMode="cover"
       />
-
+      {/* Shared pet display locked to read-only mode for partner activity tracking */}
       <SharedPetView showPartnerId showPartnerActivities readOnly />
     </View>
   );

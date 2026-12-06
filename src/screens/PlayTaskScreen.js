@@ -1,13 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import {Alert, Animated, Image, PanResponder, ScrollView, StyleSheet, TouchableOpacity,View,} from "react-native";
+import {
+  Alert, 
+  Animated, 
+  Image, 
+  PanResponder, 
+  ScrollView, 
+  StyleSheet, 
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import AppText, { HeadingText } from "../components/AppText";
 import PrimaryButton from "../components/PrimaryButton";
 import BackIcon from "../../assets/Icons/Back.svg";
 import { getPetSprite } from "../utils/petEvolution";
 
+// Game balance configuration
 const PETS_REQUIRED = 5;
-const SWIPE_THRESHOLD = 45; // px of movement needed to count one pet stroke
+const SWIPE_THRESHOLD = 45; // Minimum px distance covered to register a single petting stroke
 const ACCENT_COLOR = "#FF0093";
 const MUTED_COLOR = "#41615E";
 const BORDER_COLOR = "#C6D1D2";
@@ -15,16 +25,23 @@ const BORDER_COLOR = "#C6D1D2";
 export default function PlayTaskScreen() {
   const navigation = useNavigation();
   const route = useRoute();
+  
+  // Extract route params with default fallbacks
   const { onComplete, petStage, petHealthRatio = 1 } = route.params ?? {};
 
+  // Component state for rendering UI updates
   const [petCount, setPetCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
+  // Synchronous refs to prevent race conditions during continuous PanResponder drag events
   const petCountRef = useRef(0);
   const submittingRef = useRef(false);
   const strokeCountedRef = useRef(false);
+  
+  // Spring bounce scale controller for sprite feedback
   const bounceAnim = useRef(new Animated.Value(1)).current;
 
+  // Keep state and refs synced to guarantee event callbacks always read fresh values
   useEffect(() => {
     petCountRef.current = petCount;
   }, [petCount]);
@@ -33,6 +50,7 @@ export default function PlayTaskScreen() {
     submittingRef.current = submitting;
   }, [submitting]);
 
+  // Safe navigation fallback if screen was opened directly without a stack history
   const returnToPet = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -41,6 +59,7 @@ export default function PlayTaskScreen() {
     }
   };
 
+  // Trigger tactile/visual spring feedback animation when a stroke registers
   const triggerBounce = () => {
     Animated.sequence([
       Animated.spring(bounceAnim, {
@@ -58,6 +77,7 @@ export default function PlayTaskScreen() {
     ]).start();
   };
 
+  // Process stroke count and execute task completion logic once threshold is met
   const recordPetStroke = async () => {
     if (submittingRef.current || petCountRef.current >= PETS_REQUIRED) return;
 
@@ -66,6 +86,7 @@ export default function PlayTaskScreen() {
     setPetCount(nextCount);
     triggerBounce();
 
+    // Trigger complete action once target swipes are recorded
     if (nextCount >= PETS_REQUIRED) {
       submittingRef.current = true;
       setSubmitting(true);
@@ -84,38 +105,50 @@ export default function PlayTaskScreen() {
     }
   };
 
+  // PanResponder gesture handler to calculate swipe distance across the pet sprite container
   const panResponder = useRef(
     PanResponder.create({
+      // Ignore new touch events if we are currently submitting task completion
       onStartShouldSetPanResponder: () => !submittingRef.current,
+      
+      // Capture drag movement once it moves past a 6px jitter threshold
       onMoveShouldSetPanResponder: (_, gestureState) =>
         !submittingRef.current &&
         (Math.abs(gestureState.dx) > 6 || Math.abs(gestureState.dy) > 6),
+      
       onPanResponderGrant: () => {
+        // Reset single-stroke flag on touch down
         strokeCountedRef.current = false;
       },
+      
       onPanResponderMove: (_, gestureState) => {
         if (strokeCountedRef.current || submittingRef.current) return;
 
+        // Calculate straight line distance of current gesture stroke
         const distance = Math.hypot(gestureState.dx, gestureState.dy);
         if (distance >= SWIPE_THRESHOLD) {
-          strokeCountedRef.current = true;
+          strokeCountedRef.current = true; // Lock until finger release to prevent rapid auto-fire
           recordPetStroke();
         }
       },
+      
       onPanResponderRelease: () => {
         strokeCountedRef.current = false;
       },
+      
       onPanResponderTerminate: () => {
         strokeCountedRef.current = false;
       },
     }),
   ).current;
 
+  // Progress computation bounded to max required pets
   const clampedCount = Math.min(petCount, PETS_REQUIRED);
   const progressPercent = (clampedCount / PETS_REQUIRED) * 100;
 
   return (
     <View style={styles.container}>
+      {/* Background Graphic */}
       <Image
         source={require("../../assets/BG/Pattern-Cyan.png")}
         style={styles.BGimage}
@@ -127,6 +160,7 @@ export default function PlayTaskScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Navigation Back Header */}
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Back to pet"
@@ -145,6 +179,7 @@ export default function PlayTaskScreen() {
           </AppText>
         </View>
 
+        {/* Interactive Gesture Stage Area */}
         <View
           {...panResponder.panHandlers}
           accessible
@@ -166,6 +201,7 @@ export default function PlayTaskScreen() {
           </AppText>
         </View>
 
+        {/* Progress Tracker Card */}
         <View style={styles.statusCard}>
           <View style={styles.statusHeader}>
             <HeadingText style={styles.sectionTitle}>Petting progress</HeadingText>
@@ -181,6 +217,7 @@ export default function PlayTaskScreen() {
           </View>
         </View>
 
+        {/* Manual Reset Action (Visible during active play) */}
         {petCount > 0 && !submitting && (
           <PrimaryButton
             title="Reset Swipes"

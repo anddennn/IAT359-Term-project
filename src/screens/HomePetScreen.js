@@ -10,8 +10,10 @@ import MapIcon from "../../assets/Icons/Map.svg";
 import ProfileIcon from "../../assets/Icons/Profile.svg";
 import { useFontScaleSettings } from "../components/AppText";
 
+// Set up the bottom tab navigator instance for main app shell navigation
 const Tab = createBottomTabNavigator();
 
+// Local wrapper component for main tab home screen view
 function CurrentUserPetScreen() {
   return (
     <View style={styles.container}>
@@ -27,6 +29,7 @@ function CurrentUserPetScreen() {
 }
 
 export default function HomePetScreen() {
+  // Read font scale hook to dynamically adjust tab bar label sizes across accessibility preferences
   const { fontScale } = useFontScaleSettings();
 
   return (

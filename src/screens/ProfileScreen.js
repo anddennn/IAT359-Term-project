@@ -24,11 +24,16 @@ import AppText, {
 import { PET_STAGES } from "../utils/petEvolution";
 
 export default function ProfileScreen() {
+  // Grab the currently logged-in user from Firebase auth state
   const user = auth.currentUser;
+  
+  // Profile state for user pairing and administrative resets
   const [pairedWith, setPairedWith] = useState(null);
   const [pairingLoading, setPairingLoading] = useState(true);
   const [pairingError, setPairingError] = useState(false);
   const [resettingPet, setResettingPet] = useState(false);
+
+  // Custom hook for managing dynamic font scaling settings across the app
   const {
     fontScale,
     setFontScale,
@@ -36,6 +41,7 @@ export default function ProfileScreen() {
     fontScaleStorageError,
   } = useFontScaleSettings();
 
+  // Keep a real-time snapshot listener on the current user's profile doc to sync pairing state
   useEffect(() => {
     if (!user?.uid) {
       setPairingLoading(false);
@@ -60,6 +66,7 @@ export default function ProfileScreen() {
     );
   }, [user?.uid]);
 
+  // Firebase auth sign-out flow
   const handleLogout = async () => {
     try {
       await signOut(auth);
@@ -69,6 +76,7 @@ export default function ProfileScreen() {
     }
   };
 
+  // Resets pet evolution and EXP inside a Firestore transaction to prevent race conditions between partners
   const handleResetPet = async () => {
     if (!user?.uid) {
       Alert.alert("Unable to reset pet", "You need to be signed in.");
@@ -97,6 +105,7 @@ export default function ProfileScreen() {
           throw new Error("The shared pet is not available.");
         }
 
+        // Reset the pet to initial stage while preserving existing structure properties
         transaction.update(pairingRef, {
           pet: {
             ...pet,
@@ -118,6 +127,7 @@ export default function ProfileScreen() {
     }
   };
 
+  // Confirmation modal before performing destructive pet reset
   const confirmResetPet = () => {
     if (resettingPet) return;
 
@@ -135,6 +145,7 @@ export default function ProfileScreen() {
     );
   };
 
+  // Persists the newly selected text scale factor to device storage
   const saveFontScale = async (nextScale) => {
     if (!isFontScaleLoaded) return;
 
@@ -148,7 +159,9 @@ export default function ProfileScreen() {
     }
   };
 
+  // Nudges font scaling up or down within strict bounds
   const adjustFontScale = (change) => {
+    // Avoid floating point rounding bugs (e.g. 1.1000000000000001)
     const nextScale = Math.round((fontScale + change) * 10) / 10;
     if (nextScale >= MIN_FONT_SCALE && nextScale <= MAX_FONT_SCALE) {
       saveFontScale(nextScale);
@@ -157,6 +170,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Background graphic */}
       <Image
         source={require("../../assets/BG/Pattern-Cyan.png")}
         style={styles.BGimage}
@@ -175,6 +189,7 @@ export default function ProfileScreen() {
           accessibilityLabel="Profile picture"
         />
 
+        {/* User Account Info Section */}
         <View style={styles.detailsCard}>
           <View style={styles.detail}>
             <LabelText style={styles.label}>User ID</LabelText>
@@ -199,6 +214,8 @@ export default function ProfileScreen() {
             </AppText>
           </View>
         </View>
+
+        {/* Accessibility & Typography Settings Card */}
         <View style={styles.fontSizeCard}>
           <View style={styles.fontSizeHeadingRow}>
             <View style={styles.fontSizeDescriptionContainer}>
@@ -226,6 +243,7 @@ export default function ProfileScreen() {
             >
               <ButtonText style={styles.fontSizeButtonText}>A-</ButtonText>
             </TouchableOpacity>
+
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Reset app text size to default"
@@ -245,6 +263,7 @@ export default function ProfileScreen() {
             >
               <ButtonText style={styles.fontSizeButtonText}>Default</ButtonText>
             </TouchableOpacity>
+
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Increase app text size"
@@ -260,6 +279,7 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
 
+          {/* Dynamic text preview that re-renders according to selected scale */}
           <AppText style={styles.fontSizePreview}>
             Preview: Mao is happy!
           </AppText>
@@ -271,6 +291,7 @@ export default function ProfileScreen() {
           )}
         </View>
 
+        {/* Developer / Debug Actions */}
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Reset shared pet to Egg and clear EXP"
@@ -293,6 +314,8 @@ export default function ProfileScreen() {
             </ButtonText>
           </LinearGradient>
         </TouchableOpacity>
+
+        {/* Account Sign Out Action */}
         <PrimaryButton
           title="Sign out"
           color="#DC143C"

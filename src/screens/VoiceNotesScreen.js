@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
-import {View,StyleSheet,ActivityIndicator,Alert,Image,ScrollView,TouchableOpacity,} from "react-native";
-import {AudioModule,RecordingPresets,createAudioPlayer,useAudioRecorder,} from "expo-audio";
+import {
+  View,
+  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  TouchableOpacity,
+} from "react-native";
+import {
+  AudioModule,
+  RecordingPresets,
+  createAudioPlayer,
+  useAudioRecorder,
+} from "expo-audio";
 import * as FileSystem from "expo-file-system/legacy";
 import { doc, deleteField, onSnapshot, updateDoc } from "firebase/firestore";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,27 +23,35 @@ import AppText, { HeadingText } from "../components/AppText";
 import BackIcon from "../../assets/Icons/Back.svg";
 import UserIcon from "../../assets/Icons/User.svg";
 
+// UI accent colors for task completion states
 const ANSWERED_COLOR = "#FF0093";
 const PENDING_COLOR = "#8A999C";
 const PROMPT_TEXT = "Send your partner a voice note!";
 
+// Quick helper to format timer count into MM:SS display
 const formatTime = (seconds) => {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 };
 
+// Convert stored audio file into base64 so we can push it straight into Firestore
 const readAudioAsBase64 = async (uri) => {
   return await FileSystem.readAsStringAsync(uri, {
     encoding: FileSystem.EncodingType.Base64,
   });
 };
 
+// Resolve standard URLs vs base64 blobs before sending to expo-audio player
 const getPlaybackUri = async (audioData) => {
   if (!audioData) return null;
+  
+  // If it's already a local file path or web URL, player can read it directly
   if (audioData.startsWith("http") || audioData.startsWith("file://")) {
     return audioData;
   }
+  
+  // If it's raw base64 string from DB, dump it into cache first
   const tempUri = `${FileSystem.cacheDirectory}temp_voice_${Date.now()}.m4a`;
   await FileSystem.writeAsStringAsync(tempUri, audioData, {
     encoding: FileSystem.EncodingType.Base64,
@@ -38,7 +59,7 @@ const getPlaybackUri = async (audioData) => {
   return tempUri;
 };
 
-// Reusable Audio Play/Pause Button using @expo/vector-icons
+// Toggle button component handling local & partner audio playback state
 function AudioPlayButton({ isPlaying, onPress, label }) {
   return (
     <TouchableOpacity
@@ -51,6 +72,7 @@ function AudioPlayButton({ isPlaying, onPress, label }) {
           name={isPlaying ? "pause" : "play"}
           size={13}
           color="#FFFFFF"
+          // Slight visual adjustment to visually center the play triangle inside circle
           style={!isPlaying ? { marginLeft: 2 } : null}
         />
       </View>
@@ -71,6 +93,7 @@ function AudioPlayButton({ isPlaying, onPress, label }) {
 export default function VoiceNotesScreen({ route, navigation }) {
   const { pairingId, userId, partnerId, onComplete } = route.params ?? {};
 
+  // Safe fallback routing if screen was accessed directly without back history
   const returnToPet = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -79,11 +102,13 @@ export default function VoiceNotesScreen({ route, navigation }) {
     }
   };
 
+  // State management for Firebase sync, recorder, and active audio player
   const [pairingData, setPairingData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState(false);
   const [submittingNote, setSubmittingNote] = useState(false);
 
+  // Expo-audio hook configured for low quality to keep payload small in Firestore
   const recorder = useAudioRecorder(RecordingPresets.LOW_QUALITY);
   const [isRecording, setIsRecording] = useState(false);
   const [recordedUri, setRecordedUri] = useState(null);
@@ -92,6 +117,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
   const [playingUri, setPlayingUri] = useState(null);
   const playerRef = useRef(null);
 
+  // Timer ticker while user holds or starts recording session
   useEffect(() => {
     let interval = null;
     if (isRecording) {
@@ -105,6 +131,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
     return () => clearInterval(interval);
   }, [isRecording]);
 
+  // Real-time listener on the couple's Firestore pairing doc
   useEffect(() => {
     if (!pairingId) return;
 
@@ -114,6 +141,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
       if (snapshot.exists()) {
         const data = snapshot.data();
 
+        // Bootstraps initial voice session object in DB if none exists yet
         if (!data.voiceSession) {
           await updateDoc(pairingRef, {
             voiceSession: {
@@ -131,15 +159,18 @@ export default function VoiceNotesScreen({ route, navigation }) {
     return () => unsubscribe();
   }, [pairingId]);
 
+  // Make sure we teardown any active audio instance when unmounting screen
   useEffect(() => {
     return () => {
       stopActivePlayer();
     };
   }, []);
 
+  // Compute session status & dynamic keys
   const voiceSession = pairingData?.voiceSession;
   const recordings = voiceSession?.recordings ?? {};
 
+  // Dynamically grab partner's user ID key from recordings dictionary
   const partnerKey =
     Object.keys(recordings).find((id) => id !== userId) || partnerId;
 
@@ -150,6 +181,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
   const partnerHasSubmitted = !!partnerRecordingUri;
   const bothSubmitted = hasSubmitted && partnerHasSubmitted;
 
+  // Teardown active expo player instance before switching files or leaving screen
   const stopActivePlayer = () => {
     if (playerRef.current) {
       playerRef.current.pause();
@@ -161,7 +193,9 @@ export default function VoiceNotesScreen({ route, navigation }) {
 
   const startRecording = async () => {
     try {
+      // Don't leave background playback running while recording
       stopActivePlayer();
+      
       const status = await AudioModule.requestRecordingPermissionsAsync();
       if (!status.granted) {
         Alert.alert(
@@ -171,6 +205,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
         return;
       }
 
+      // Configure iOS/Android audio session mode for mic recording
       await AudioModule.setAudioModeAsync({
         allowsRecording: true,
         playsInSilentMode: true,
@@ -204,6 +239,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
 
   const playSound = async (audioData) => {
     try {
+      // Toggling play/pause on the same track
       if (playingUri === audioData) {
         stopActivePlayer();
         return;
@@ -211,6 +247,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
 
       stopActivePlayer();
 
+      // Reset audio mode so iOS caller volume switches back to media speaker
       await AudioModule.setAudioModeAsync({
         allowsRecording: false,
         playsInSilentMode: true,
@@ -221,6 +258,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
       playerRef.current = player;
       setPlayingUri(audioData);
 
+      // Auto cleanup state when audio reaches the end
       player.addListener("playbackStatusUpdate", (status) => {
         if (status.didJustFinish) {
           stopActivePlayer();
@@ -243,6 +281,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
       stopActivePlayer();
       const base64Audio = await readAudioAsBase64(recordedUri);
 
+      // Save base64 audio payload under nested userId field
       const pairingRef = doc(db, "pairings", pairingId);
       await updateDoc(pairingRef, {
         [`voiceSession.recordings.${userId}`]: base64Audio,
@@ -261,6 +300,8 @@ export default function VoiceNotesScreen({ route, navigation }) {
 
     try {
       stopActivePlayer();
+      
+      // Delete existing record in Firestore so UI resets back to record mode
       const pairingRef = doc(db, "pairings", pairingId);
       await updateDoc(pairingRef, {
         [`voiceSession.recordings.${userId}`]: deleteField(),
@@ -278,6 +319,8 @@ export default function VoiceNotesScreen({ route, navigation }) {
 
     try {
       stopActivePlayer();
+      
+      // Wipe the active voice session key to mark interaction completed
       const pairingRef = doc(db, "pairings", pairingId);
       await updateDoc(pairingRef, { voiceSession: null });
 
@@ -330,6 +373,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
               <AppText style={styles.promptText}>{voiceSession.prompt}</AppText>
             </View>
 
+            {/* Recording Controls Section (Shown if current user hasn't submitted yet) */}
             {!hasSubmitted && (
               <View style={styles.formContainer}>
                 <View style={styles.recordControls}>
@@ -376,6 +420,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
               </View>
             )}
 
+            {/* Submissions & Partner Status Section */}
             <View style={styles.answersSection}>
               <HeadingText style={styles.sectionTitle}>
                 Status & Audio
@@ -437,6 +482,7 @@ export default function VoiceNotesScreen({ route, navigation }) {
               </View>
             </View>
 
+            {/* Complete Button (Requires both partners to have submitted) */}
             {hasSubmitted && (
               <PrimaryButton
                 title={completing ? "Completing..." : "Complete Task"}

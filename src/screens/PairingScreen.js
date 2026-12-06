@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  StyleSheet,
+import {StyleSheet,
   View,
   Image,
   TextInput,
@@ -145,21 +144,17 @@ export default function PairingScreen({ navigation }) {
 
       // Link accounts
       await setDoc(
-        doc(db, "users", currentUserId),
-        {
+        doc(db, "users", currentUserId), {
           pairedWith: partnerId,
           pairingId: sharedPairingId,
-        },
-        { merge: true },
+        }, { merge: true },
       );
 
       await setDoc(
-        doc(db, "users", partnerId),
-        {
+        doc(db, "users", partnerId),{
           pairedWith: currentUserId,
           pairingId: sharedPairingId,
-        },
-        { merge: true },
+        }, { merge: true },
       );
 
       // Initialize shared pairing document

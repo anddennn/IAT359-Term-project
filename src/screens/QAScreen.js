@@ -1,13 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  View,
-  StyleSheet,
-  ActivityIndicator,
-  Alert,
-  Image,
-  ScrollView,
-  TouchableOpacity,
-} from "react-native";
+import {View,StyleSheet,ActivityIndicator,Alert,Image,ScrollView,TouchableOpacity,} from "react-native";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import InputText from "../components/InputText";

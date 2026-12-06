@@ -1,6 +1,5 @@
 import { useState, useRef } from "react";
-import {
-  Alert,
+import {Alert,
   Image,
   PixelRatio,
   StyleSheet,
